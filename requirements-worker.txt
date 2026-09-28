@@ -1,0 +1,48 @@
+celery[redis]>=5.4
+redis>=5.0
+sqlalchemy>=2.0
+psycopg2-binary>=2.9
+requests>=2.31
+aiohttp>=3.9
+openpyxl>=3.1
+pydantic-settings>=2.0
+fastapi>=0.115
+uvicorn>=0.34
+
+# review_analyzer / amazon_blue_ocean / excel_tagger skill scripts
+# (live in a separate private repo, mounted at /opt/dev-setup)
+# v2.10.1 — sklearn/numpy/scipy PINNED: review_analyzer's --ml-refine
+# (chi2 expansion + KMeans + centroid absorb) promises same-environment
+# reproducibility; a silent minor bump on rebuild would shift KMeans/chi2
+# tie-breaks and diverge reruns of saved tasks. Bump deliberately, then
+# re-baseline with a verification run.
+pandas>=2.0
+numpy==2.5.0
+scikit-learn==1.9.0
+scipy==1.18.0
+langdetect>=1.0.9
+thefuzz>=0.20
+
+# review_analyzer LLM refine: openai SDK is the fallback when codex CLI
+# isn't available (e.g. inside the container). Points at OPENAI_BASE_URL
+# (codex-compatible relay) when set.
+openai>=1.50
+
+# Cookie health beat task: decrypt AES-256-GCM (matches src/lib/secret-box.ts)
+# + decode JWT to read Sprite-X-Token expiry without signature verification
+cryptography>=43.0
+PyJWT>=2.8
+
+# amazon_bullets + market_product_export: image resize / TLS impersonation
+# - Pillow: 主图 PNG resize 200×200 嵌 xlsx A 列
+# - curl_cffi: Google Translate / sellersprite fetch (browser TLS fingerprint 绕反爬)
+Pillow>=10.0
+curl_cffi>=0.7
+
+# market_product_export query_api mode: real Chromium is required because
+# sellersprite rejects non-browser HTTP clients for live competitor lookup.
+playwright>=1.49,<2
+
+# 测试/静态检查（发版清单第 2 步的 pytest 环境必备；镜像内带上无害且保证容器内可跑测试）
+# pyflakes = F821 undefined-name 闸（worker/tests/test_undefined_names.py，202608060015 事故防线）
+pyflakes>=3

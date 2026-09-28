@@ -1,0 +1,55 @@
+# Caddy 2 config for skill-hub on VPS.
+#
+# {$PUBLIC_HOSTNAME} comes from .env (e.g., skillhub.example.com)
+# {$PUBLIC_EMAIL}    optional Let's Encrypt account email
+#
+# Caddy auto-issues + auto-renews TLS certs from Let's Encrypt.
+# Storage is at /data inside the container = /srv/skill-hub/data/caddy on host.
+
+{
+	email {$PUBLIC_EMAIL}
+	# servers block — keep defaults; HTTP/3 enabled by default in Caddy 2.7+
+}
+
+{$PUBLIC_HOSTNAME} {
+	# Forward real client IP for x-forwarded-for / x-real-ip
+	# Used by Next.js auth.ts shouldSecureCookie() to detect HTTPS.
+	reverse_proxy nextjs:3000 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	# Compression — Caddy auto-negotiates gzip/zstd (and brotli if compiled in).
+	# Combined with Next.js's own `compress: true`, we get best-in-class on-wire size.
+	encode zstd gzip
+
+	# Security headers — sane defaults for an internal company tool.
+	header {
+		# Hide server identity
+		-Server
+		# Strict-Transport-Security: tell browsers HTTPS only for 1 year
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Prevent embedding in iframes (clickjacking guard)
+		X-Frame-Options "SAMEORIGIN"
+		# MIME sniffing off
+		X-Content-Type-Options "nosniff"
+		# Referrer policy
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# Access log — rotate via Caddy's built-in mechanism.
+	log {
+		output file /data/access.log {
+			roll_size 50mb
+			roll_keep 5
+		}
+		format console
+	}
+}
+
+# Optional: HTTP → HTTPS redirect (Caddy does this by default for TLS sites,
+# but explicit doesn't hurt).
+http://{$PUBLIC_HOSTNAME} {
+	redir https://{host}{uri} permanent
+}

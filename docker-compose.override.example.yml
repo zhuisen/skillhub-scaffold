@@ -1,0 +1,22 @@
+# 本地 override 示例。用法：cp docker-compose.override.example.yml docker-compose.override.yml
+# （`docker compose` 会自动合并同目录的 docker-compose.override.yml；该文件已被 gitignore。）
+#
+# 1) postgres 宿主端口改 5433，避开本机已有的 postgres(:5432)。
+#    `!override` 是替换 base 的 ports —— 默认的 merge 是 append，会留下冲突的 5432。
+# 2) SKILL_REPLAY_ENABLED=1 打开 dev-only 的「免下载回放」（生产 compose 没有这个 env → 功能隐身）。
+services:
+  postgres:
+    ports: !override
+      - "5433:5432"
+  nextjs:
+    environment:
+      SKILL_REPLAY_ENABLED: "1"
+  worker:
+    environment:
+      SKILL_REPLAY_ENABLED: "1"
+  worker-fast:
+    environment:
+      SKILL_REPLAY_ENABLED: "1"
+  worker-slow:
+    environment:
+      SKILL_REPLAY_ENABLED: "1"

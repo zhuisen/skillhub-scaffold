@@ -1,0 +1,547 @@
+@import "tailwindcss";
+
+/* ==========================================================
+   Skill Hub — Enterprise Design System
+   Atlassian × Datadog fusion: clear hierarchy + dense data
+   ========================================================== */
+
+:root {
+  /* Light theme (default) */
+  --bg: oklch(0.985 0.003 255);
+  --bg-pattern: oklch(0.97 0.005 255);
+  --surface: #ffffff;
+  --surface-2: oklch(0.975 0.005 255);
+  --surface-3: oklch(0.955 0.008 255);
+  --surface-hover: oklch(0.96 0.008 255);
+  /* 可选「选项框」配色（optionColors helper 用）——用户定稿·彩色描边法：底色**干净**，靠琥珀**描边**表达「可点」。 */
+  --option-unselected: var(--surface);          /* 未选底色 = 干净（不再填暖色，用户反复嫌深浅都不对）*/
+  --option-border: oklch(0.72 0.15 72);         /* 未选描边 = 亮眼琥珀，一眼「可点」*/
+  --option-border-hover: oklch(0.66 0.17 72);
+  --border: oklch(0.92 0.01 255);
+  --border-strong: oklch(0.86 0.012 255);
+  --border-subtle: oklch(0.95 0.008 255);
+
+  --text: oklch(0.22 0.02 260);
+  --text-muted: oklch(0.5 0.018 260);
+  --text-subtle: oklch(0.66 0.014 260);
+  --text-inverse: oklch(0.99 0.002 260);
+
+  --primary: oklch(0.5 0.18 264);
+  --primary-hover: oklch(0.44 0.2 264);
+  --primary-soft: oklch(0.95 0.04 264);
+  --primary-soft-hover: oklch(0.92 0.05 264);
+  --primary-fg: #ffffff;
+
+  --accent-teal: oklch(0.6 0.13 195);
+  --accent-teal-soft: oklch(0.94 0.04 195);
+
+  --success: oklch(0.58 0.15 150);
+  --success-soft: oklch(0.94 0.05 150);
+  --warning: oklch(0.7 0.15 75);
+  --warning-soft: oklch(0.95 0.06 80);
+  --danger: oklch(0.58 0.2 25);
+  --danger-soft: oklch(0.95 0.05 25);
+  --info: oklch(0.58 0.15 230);
+  --info-soft: oklch(0.94 0.04 230);
+  --neutral: oklch(0.6 0.012 260);
+  --neutral-soft: oklch(0.94 0.005 260);
+
+  --shadow-xs: 0 1px 1px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 36px rgba(15, 23, 42, 0.1), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-pop: 0 24px 64px rgba(15, 23, 42, 0.18), 0 6px 18px rgba(15, 23, 42, 0.08);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --sidebar-w: 232px;
+  --sidebar-w-narrow: 64px;
+  --topbar-h: 52px;
+
+  --font-sans: var(--font-inter), "PingFang SC", "Source Han Sans SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "SF Mono", "Menlo", "Consolas", monospace;
+  --font-display: var(--font-sans);
+
+  /* legacy aliases — keep so existing pages don't break before migration */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --primary-foreground: var(--primary-fg);
+  --muted: var(--surface-3);
+  --muted-foreground: var(--text-muted);
+  --ring: var(--primary);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --destructive: var(--danger);
+}
+
+[data-theme="dark"] {
+  --bg: oklch(0.17 0.018 260);
+  --bg-pattern: oklch(0.2 0.02 260);
+  --surface: oklch(0.205 0.02 260);
+  --surface-2: oklch(0.235 0.022 260);
+  --surface-3: oklch(0.27 0.025 260);
+  --surface-hover: oklch(0.255 0.024 260);
+  /* 暗色下：底色干净（=surface），琥珀描边降亮，暗底也看得出「可点」。 */
+  --option-unselected: var(--surface);
+  --option-border: oklch(0.66 0.14 72);
+  --option-border-hover: oklch(0.72 0.15 72);
+  --border: oklch(0.3 0.022 260);
+  --border-strong: oklch(0.38 0.025 260);
+  --border-subtle: oklch(0.26 0.022 260);
+
+  --text: oklch(0.96 0.005 260);
+  --text-muted: oklch(0.72 0.018 260);
+  --text-subtle: oklch(0.55 0.018 260);
+  --text-inverse: oklch(0.18 0.02 260);
+
+  --primary: oklch(0.72 0.16 264);
+  --primary-hover: oklch(0.78 0.16 264);
+  --primary-soft: oklch(0.32 0.08 264);
+  --primary-soft-hover: oklch(0.38 0.1 264);
+  --primary-fg: oklch(0.16 0.02 260);
+
+  --accent-teal: oklch(0.78 0.13 195);
+  --accent-teal-soft: oklch(0.32 0.06 195);
+
+  --success: oklch(0.74 0.15 150);
+  --success-soft: oklch(0.3 0.07 150);
+  --warning: oklch(0.82 0.15 80);
+  --warning-soft: oklch(0.34 0.08 75);
+  --danger: oklch(0.72 0.18 25);
+  --danger-soft: oklch(0.32 0.1 25);
+  --info: oklch(0.72 0.14 230);
+  --info-soft: oklch(0.3 0.07 230);
+  --neutral: oklch(0.68 0.012 260);
+  --neutral-soft: oklch(0.28 0.012 260);
+
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 24px 64px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ===== reset ===== */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01", "ss03";
+  letter-spacing: -0.005em;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; padding: 0; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; padding: 0; margin: 0; }
+h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: 600; letter-spacing: -0.012em; }
+p { margin: 0; }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-subtle);
+  background-clip: content-box;
+  border: 2px solid transparent;
+}
+
+/* selection */
+::selection { background: var(--primary-soft); color: var(--text); }
+
+/* code */
+.mono { font-family: var(--font-mono); font-feature-settings: "zero", "ss01"; }
+
+/* utility classes */
+.fade-in { animation: fadeIn 200ms ease-out; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.slide-up { animation: slideUp 220ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 currentColor; opacity: 0.7; }
+  70% { box-shadow: 0 0 0 6px rgba(0,0,0,0); opacity: 0; }
+  100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); opacity: 0; }
+}
+
+/* v2.2.0 — pulsing dot used by RunLogViewer status pill (live/connecting). */
+.pulse-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.3); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+/* dotted bg pattern (used by login + dashboard hero) */
+.bg-dot {
+  background-image:
+    radial-gradient(circle, var(--border) 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: -9px -9px;
+}
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* focus ring */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ── Report Markdown (评论分析报告渲染) ── */
+.prose h1 { font-size: 20px; margin: 24px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.prose h2 { font-size: 17px; margin: 20px 0 10px; color: var(--primary); }
+.prose h3 { font-size: 15px; margin: 16px 0 8px; }
+.prose p { margin: 8px 0; }
+.prose ul, .prose ol { margin: 8px 0; padding-left: 24px; }
+.prose li { margin: 4px 0; }
+/* 2026-07-14 用户定稿（五轮）：报告表格宁可滑动也不压缩/不换行撑高。
+   ①**只要整表一个全局滑块**（CopyableTable 外层 overflowX:auto），不要每格各自的内部
+   滑块——用户明确否决了"格内滚动条"方案。
+   ②前 4 列（#/主题/计数/占比）nowrap 锁住短内容不逐字竖排。
+   ③第 5 列起默认 nowrap（代表评论等自由文本单行，宽度计入整表、靠①的全局滑块查看）；
+   「细分主题（占比%）」列是**唯一例外**——按表头文字精确匹配该列（不同表格结构里
+   它不总在同一位置，nth-child 位置选择器不可靠），单独放开为正常换行，天然落在
+   一到两行（用户原话「默认细分主题是换行两次」）。
+   ★坑（两轮都踩过，最终解）：table-layout:auto 下 max-width 只是"上限"不是"保证"；
+   table-layout:fixed + 显式 width 理论上该是权威来源，实测在 Chromium 里同样会被
+   同行 nowrap 超宽列（代表评论可达上万像素）反向挤占到近乎单字宽——两种方案都
+   把可换行列压成逐字竖排。真正解法是给**表格自身**设 `width:max-content`（而非
+   width:auto/table-layout:fixed）：这会让浏览器按每列内容的"自然偏好宽度"独立
+   ★三方评审校准（2026-07-15，Claude reviewer + Antigravity 收敛）：旧的
+   `width:max-content` + 默认 `table-layout:auto` 是「逐字竖排 / 列互挤 / 需横滑」的**根因**
+   —— auto 布局下列宽由内容协商，`width`/`nowrap` 全是建议值，窄列被挤破。改用
+   `table-layout:fixed; width:100%`：列宽由声明值**权威决定**、贴合容器零横向滚动，
+   未声明宽度的列（代表评论）自动吃掉剩余宽度。逐格 `overflow:hidden` 让定宽列裁切而非溢出。
+   逐字竖排的第二保险在 CopyableTable 的 scoped 样式（主题列 word-break:keep-all）。 */
+.prose table { table-layout: fixed; width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+.prose th, .prose td { padding: 8px 12px; border: 1px solid var(--border); text-align: left; vertical-align: top; overflow: hidden; word-break: break-word; }
+/* 各列具体宽度/nowrap 由 CopyableTable 按表头文字定位后 scoped 注入（列位置在不同表里不固定）。 */
+.prose th { background: var(--surface-2); font-weight: 600; color: var(--text-muted); }
+.prose tr:nth-child(even) { background: var(--surface-2); }
+/* 代表评论「表格内精短 + 点击弹窗看全」（引擎输出 <div class="rev"><span class="ri">每条
+   </span>…</div>；用户定稿 2026-07-15）：表格里只显示首条、**单行 + 省略号**（统一行高、
+   绝不把表格撑长）；左击该格 → React 弹窗展示完整 top5（不就地展开撑高行）。
+   hover 变主色 + 下划线提示可点（配合引擎 title 原生 tooltip）。 */
+.prose .rev { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.prose .rev .ri { display: inline; }
+.prose .rev .ri:not(:first-child) { display: none; }
+.prose .rev:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.prose code { background: var(--surface-3); padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: var(--font-mono); }
+.prose pre { background: oklch(0.2 0.02 260); color: oklch(0.92 0.01 260); padding: 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; }
+.prose pre code { background: none; color: inherit; padding: 0; }
+.prose blockquote { border-left: 4px solid var(--primary); padding: 8px 16px; margin: 12px 0; background: var(--primary-soft); color: var(--text); }
+.prose hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.prose strong { color: var(--text); }
+
+/* ── Skill form two-column split layout ──
+   v1.6.1 hotfix: 复原 v1.5.0 排版（左大 textarea / 右 280px 小字段+文件）。
+   曾短暂尝试过「左小右大文件区」，被用户判定排版不对（右侧
+   7 个字段堆叠成 600px+，左侧凑不出对应高度，整体稀稀拉拉），故 revert。
+   Desktop ≥1024px: 左 flex / 右 280px 固定。Below: 单列堆叠。 */
+.skill-form-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+.skill-form-split__left,
+.skill-form-split__right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+/* v2.6.1 — 用 :only-child 限定 height: 100%。原本不分情况撑满，
+   files-right 模式下（左栏有 textarea + 多个小字段堆叠）会让 textarea 占满全高，
+   小字段挤在底部跟 textarea 边缘相撞（"打标基准年"和 ASIN 列表冲突的根因）。
+   现在只有当左栏只有 textarea 一个 label 时才撑满（保留 classic split 的等高视觉）。 */
+.skill-form-split__left > label:only-child {
+  height: 100%;
+}
+/* v2.6.141 — label 现为 flex column（forms.tsx Textarea），textarea flex 填充剩余高度，
+   给 sibling hint（"已识别 N 个"计数）留出空间，不再相撞。
+   ❌ 不要再给 textarea 直接 height:100%：那会顶满整个 label 把 hint 挤出/盖住（本 bug 根因）。 */
+.skill-form-split__left > label:only-child > textarea {
+  flex: 1;
+  min-height: 0;
+}
+@media (min-width: 1024px) {
+  /* v2.5.7 — 全站 split-layout skill 统一 550px 左 / 1fr 右。
+     之前的 1fr/280px 对客户语境下的"长中文标签 + 多文件卡"右栏太挤，左栏 textarea 又过宽剩白。
+     这是 SKILL UI 规范，新 skill 直接沿用。详见 skills/README.md「新 skill UI 约定」。 */
+  .skill-form-split {
+    grid-template-columns: minmax(0, 550px) minmax(360px, 1fr);
+    gap: 16px;
+  }
+}
+
+/* v2.6.133 — 产品开发 SOP 运行视图（A+C 融合）：左纵向 rail（导航 + per-stage 状态单一来源）
+   + 右运行内容（5 个 Step* 组件原样塞入，内容一字不删）。
+   Mobile-first 单列堆叠；≥1024px 左 rail 286px / 右 1fr。content min-width:0 防宽表撑破栅格。 */
+.sop-run-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.sop-run-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .sop-run-split {
+    grid-template-columns: 286px minmax(0, 1fr);
+  }
+}
+
+/* 特定 skill 的表单排版覆盖。
+   顶部保留小字段，主体左右分区：左类目、右月份，减少一长列堆叠带来的松散感。 */
+.keyword-research-top-fields {
+  display: grid;
+  grid-template-columns: minmax(132px, 0.55fr) minmax(220px, 1fr) minmax(180px, 0.75fr);
+  gap: 12px;
+  align-items: start;
+}
+.keyword-research-top-fields__switch {
+  min-height: 58px;
+  display: flex;
+  align-items: end;
+  padding-bottom: 7px;
+}
+.keyword-research-dual {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.1fr);
+  gap: 12px;
+  align-items: start;
+}
+.keyword-research-panel {
+  min-width: 0;
+}
+
+/* === Phase 1 mobile responsive layer (v2.4.0) ===
+   Desktop styles unchanged; everything below activates ≤768px viewport. */
+
+/* Hamburger button — hidden on desktop */
+.app-mobile-hamburger {
+  display: none;
+}
+
+/* Sidebar mobile-drawer behavior */
+.app-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Sidebar slides off-screen by default; opens via drawer */
+  .app-sidebar {
+    transform: translateX(-100%);
+    transition: transform 220ms ease;
+    width: min(82vw, 288px) !important;
+    box-shadow: none;
+  }
+  .app-sidebar[data-mobile-open="true"] {
+    transform: translateX(0);
+    box-shadow: 0 0 32px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Backdrop visible only when drawer open */
+  .app-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.42);
+    z-index: 45;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms;
+  }
+  .app-sidebar-backdrop[data-mobile-open="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Main content: full width, slimmer padding */
+  .app-main-shell {
+    margin-left: 0 !important;
+  }
+  .app-main-content {
+    padding: 12px 14px 32px !important;
+  }
+
+  /* Topbar: tighten + show hamburger */
+  .app-topbar {
+    padding: 0 12px !important;
+  }
+  .app-mobile-hamburger {
+    display: inline-flex;
+  }
+  /* Search button shrinks dramatically; let it grow with viewport */
+  .app-topbar-search {
+    width: auto !important;
+    max-width: none !important;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Common grid responsive helpers */
+  .grid-2-mobile-1 { grid-template-columns: 1fr !important; }
+  .grid-4-mobile-2 { grid-template-columns: repeat(2, 1fr) !important; }
+  .grid-side-mobile-stack { grid-template-columns: 1fr !important; }
+  .keyword-research-top-fields,
+  .keyword-research-dual {
+    grid-template-columns: 1fr !important;
+  }
+  .keyword-research-top-fields__switch {
+    min-height: auto;
+    align-items: start;
+    padding-bottom: 0;
+  }
+
+  /* Login page collapses to single column */
+  .login-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .login-hero {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid-4-mobile-2 { grid-template-columns: 1fr !important; }
+}
+
+/* === Phase 2 P1 mobile fixes (v2.4.1) === */
+@media (max-width: 768px) {
+  /* Quick-launch / skill-card grids — minmax shrinks so 2 cards fit on 390px */
+  .grid-auto-mobile-tight {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
+  }
+  /* Skill big cards — needs even tighter min */
+  .grid-skill-cards-mobile {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
+  }
+  /* Admin user-info / form rows — single column stack */
+  .grid-form-mobile-stack {
+    grid-template-columns: 1fr !important;
+  }
+  /* Modal: tighter padding + nearly full-bleed on small screens */
+  .modal-mobile-tight {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+  .modal-mobile-tight > div {
+    padding: 14px 16px !important;
+  }
+
+  /* Filter / search row — every input becomes full-width single column */
+  .filter-row-mobile-stack > * {
+    width: 100% !important;
+    flex: none !important;
+    min-width: 0 !important;
+  }
+
+  /* Dashboard hero band tighter on mobile + welcome heading shrinks */
+  .dash-hero {
+    padding: 18px 16px !important;
+  }
+  .dash-hero h1 {
+    font-size: 19px !important;
+  }
+  /* Hero CTAs: each button takes equal half-width row */
+  .dash-hero-cta {
+    width: 100% !important;
+    margin-top: 8px;
+  }
+  .dash-hero-cta > * {
+    flex: 1;
+  }
+
+  /* Page top-level vertical gap shrinks 20 → 14 on mobile to recover screen */
+  .dash-root {
+    gap: 14px !important;
+  }
+}
+
+/* Horizontal-scroll wrapper for wide tables.
+   Always-on (mobile + desktop); on desktop most tables don't overflow. */
+.app-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── SOP step 执行进度 hero（2026-07-10 用户定稿：明显/亮眼/可视化）── */
+@keyframes sop-bar-shimmer { 0% { background-position: 0 0; } 100% { background-position: 40px 0; } }
+.sop-bar-active {
+  background-image: linear-gradient(45deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%,
+    rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%, transparent);
+  background-size: 40px 40px;
+  animation: sop-bar-shimmer 0.9s linear infinite;
+}
+@keyframes sop-spin { to { transform: rotate(360deg); } }
+.sop-spin { display: inline-block; animation: sop-spin 1s linear infinite; }
+
+/* ═══ 图标微动效（2026-08-07 demo 选型定稿：A1 上浮+放大 / C1 logo 光泽扫过）═══
+   只用 transform/opacity（合成层，零重排）；prefers-reduced-motion 全部豁免。 */
+.app-sidebar nav a > svg:first-of-type,
+.app-sidebar nav button > svg:first-of-type {
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.app-sidebar nav a:hover > svg:first-of-type,
+.app-sidebar nav button:hover > svg:first-of-type {
+  transform: translateY(-2px) scale(1.12);
+}
+.app-logo-badge { position: relative; overflow: hidden; }
+.app-logo-badge::after {
+  content: '';
+  position: absolute; top: 0; left: -80%;
+  width: 50%; height: 100%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+.app-logo-badge:hover::after { animation: logo-shine 700ms ease; }
+@keyframes logo-shine { to { left: 130%; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar nav a > svg:first-of-type,
+  .app-sidebar nav button > svg:first-of-type { transition: none; }
+  .app-sidebar nav a:hover > svg:first-of-type,
+  .app-sidebar nav button:hover > svg:first-of-type { transform: none; }
+  .app-logo-badge:hover::after { animation: none; }
+}

@@ -1,0 +1,15 @@
+FROM python:3.12-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends exiftool && rm -rf /var/lib/apt/lists/*
+COPY requirements-worker.txt .
+RUN pip install --no-cache-dir --default-timeout=300 --retries=10 -r requirements-worker.txt
+COPY worker/ /app/worker/
+# ⚠️ 不变量：这里是 **COPY 白名单**，不要 `COPY skills/`。
+# 只有「worker 进程内 import 自己 code/ 目录」的 skill 才需要在这里加一行，
+# 漏加的话代码明明提交了、路径也对，镜像里却没这个文件 → 运行时 `code missing`。
+# `worker/tests/test_dockerfile_skill_coverage.py` 守这条：worker 里的 in-process
+# skill 引用必须 ⊆ 本文件的 COPY 集合，漏了在测试就红，不用等线上炸。
+#
+# 例：COPY skills/my_skill/ /app/skills/my_skill/
+
+CMD ["celery", "-A", "worker.celery_app", "worker", "--loglevel=info"]

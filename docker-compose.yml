@@ -1,0 +1,264 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: skillhub
+      POSTGRES_PASSWORD: skillhub
+      POSTGRES_DB: skillhub
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillhub"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  migrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    command: ["npx", "drizzle-kit", "push", "--force"]
+    environment:
+      DATABASE_URL: postgresql://skillhub:skillhub@postgres:5432/skillhub
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  nextjs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://skillhub:skillhub@postgres:5432/skillhub
+      REDIS_URL: redis://redis:6379/0
+      AUTH_SECRET: "${AUTH_SECRET:?AUTH_SECRET must be set in .env (generate with: openssl rand -hex 32)}"
+      # 跨子域 SSO：设 .example.com 后会话 cookie 共享给 finance 子域（见 src/lib/auth.ts）；空=host-only
+      AUTH_COOKIE_DOMAIN: "${AUTH_COOKIE_DOMAIN:-}"
+      DISPATCH_URL: http://dispatch:8001
+      DISPATCH_TOKEN: "${DISPATCH_TOKEN:?DISPATCH_TOKEN must be set in .env (generate with: openssl rand -hex 32)}"
+      REGISTRATION_MODE: "${REGISTRATION_MODE:-first-admin-only}"
+      REGISTRATION_INVITE_CODE: "${REGISTRATION_INVITE_CODE:-}"
+      SECRET_ENCRYPTION_KEY: "${SECRET_ENCRYPTION_KEY:-}"
+      # v2.6.153 C6 — 借用配额预留水位(注入侧粗筛;scheduler 派发时细筛同名 env)
+      BORROW_QUOTA_RESERVE_PCT: ${BORROW_QUOTA_RESERVE_PCT:-0.3}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+      dispatch:
+        condition: service_healthy
+
+  dispatch:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: python -m worker.dispatch_server
+    ports:
+      - "8001:8001"
+    environment:
+      DATABASE_URL_SYNC: postgresql+psycopg2://skillhub:skillhub@postgres:5432/skillhub
+      REDIS_URL: redis://redis:6379/0
+      DISPATCH_PORT: "8001"
+      # Bind 0.0.0.0 so other containers (nextjs/worker) can reach via the
+      # docker-network hostname. Auth is enforced by DISPATCH_TOKEN, not bind addr.
+      DISPATCH_HOST: "0.0.0.0"
+      DISPATCH_TOKEN: "${DISPATCH_TOKEN:?DISPATCH_TOKEN must be set in .env (generate with: openssl rand -hex 32)}"
+    volumes:
+      - ./data:/app/data
+      - ./vendor:/app/vendor:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8001/health',timeout=2).status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # v2.6.54 — split worker pools by task profile (see worker/tasks/dispatch.py
+   # SKILL_QUEUE map). 'default' 池跑常规任务；下面的 'slow' / 'fast' 池做隔离，
+   # 免得一个 50 分钟的重任务把 5 分钟的轻任务饿死。
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: celery -A worker.celery_app worker -Q default -c ${WORKER_CONCURRENCY:-3} --loglevel=info
+    # 企业内网中间人代理会打断 TLS 校验时用（见 .env.example 的说明）。
+    # We deliberately do NOT inject SSL_CERT_FILE / SSL_CERT_DIR here.
+    # The previous `${VAR:-}` form injected an empty string when those vars
+    # were undefined in .env, and OpenSSL treats SSL_CERT_FILE="" as "load
+    # zero CAs" — every TLS handshake then failed with
+    #   [SSL: CERTIFICATE_VERIFY_FAILED] self-signed certificate in chain
+    # 即使是干净的公网 CDN 也会受影响。
+    #
+    # If customer's corp network really does inject self-signed certs and
+    # they need a custom CA bundle, add the var here under `environment:` as
+    #   SSL_CERT_FILE: /app/data/certs/corp-ca.pem
+    # (a non-empty literal, NOT `${SSL_CERT_FILE:-}`). The empty-string defence
+    # this can't silently regress.
+    environment:
+      DATABASE_URL_SYNC: postgresql+psycopg2://skillhub:skillhub@postgres:5432/skillhub
+      REDIS_URL: redis://redis:6379/0
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-3}
+      SECRET_ENCRYPTION_KEY: "${SECRET_ENCRYPTION_KEY:-}"
+      AUTH_SECRET: "${AUTH_SECRET:?AUTH_SECRET must be set in .env}"
+      # v2.8.2 / v2.8.4 / v2.8.5 — cookie + global concurrency caps
+      # cap=40 实测多 task 共享 cookie + 多用户并发都稳定 0 失败
+      COOKIE_TOTAL_CONCURRENT: ${COOKIE_TOTAL_CONCURRENT:-8}
+      SALES_GLOBAL_CAP: ${SALES_GLOBAL_CAP:-40}
+      KEEPA_GLOBAL_CAP: ${KEEPA_GLOBAL_CAP:-40}
+      # v2.9.2 — 关 vendor lib 内部 retry（v2.9.1 cookie rotation 接管，省 20s 浪费）
+    volumes:
+      - ./data:/app/data
+      - ./vendor:/app/vendor:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+
+  # 专给「计算重 / 耗时长」的任务用的 worker 池。concurrency=2 —— 每个
+  # task spawns a python subprocess for the engine + holds an LLM API
+  # connection, so 2 in parallel is the practical max on 2GB VPS.
+  worker-slow:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: celery -A worker.celery_app worker -Q slow -c ${WORKER_SLOW_CONCURRENCY:-2} -n worker-slow@%h --loglevel=info
+    environment:
+      DATABASE_URL_SYNC: postgresql+psycopg2://skillhub:skillhub@postgres:5432/skillhub
+      REDIS_URL: redis://redis:6379/0
+      WORKER_CONCURRENCY: ${WORKER_SLOW_CONCURRENCY:-2}
+      SECRET_ENCRYPTION_KEY: "${SECRET_ENCRYPTION_KEY:-}"
+      AUTH_SECRET: "${AUTH_SECRET:?AUTH_SECRET must be set in .env}"
+      COOKIE_TOTAL_CONCURRENT: ${COOKIE_TOTAL_CONCURRENT:-8}
+      SALES_GLOBAL_CAP: ${SALES_GLOBAL_CAP:-40}
+      KEEPA_GLOBAL_CAP: ${KEEPA_GLOBAL_CAP:-40}
+    volumes:
+      - ./data:/app/data
+      - ./vendor:/app/vendor:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+
+  # 轻量批量任务专用 worker（
+  # 轻量外部 API 批量任务池。concurrency=5。
+  # without contention. Memory per process ~150MB → 750MB ceiling.
+  worker-fast:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: celery -A worker.celery_app worker -Q fast -c ${WORKER_FAST_CONCURRENCY:-5} -n worker-fast@%h --loglevel=info
+    environment:
+      DATABASE_URL_SYNC: postgresql+psycopg2://skillhub:skillhub@postgres:5432/skillhub
+      REDIS_URL: redis://redis:6379/0
+      WORKER_CONCURRENCY: ${WORKER_FAST_CONCURRENCY:-5}
+      SECRET_ENCRYPTION_KEY: "${SECRET_ENCRYPTION_KEY:-}"
+      AUTH_SECRET: "${AUTH_SECRET:?AUTH_SECRET must be set in .env}"
+      COOKIE_TOTAL_CONCURRENT: ${COOKIE_TOTAL_CONCURRENT:-8}
+      SALES_GLOBAL_CAP: ${SALES_GLOBAL_CAP:-40}
+      KEEPA_GLOBAL_CAP: ${KEEPA_GLOBAL_CAP:-40}
+    volumes:
+      - ./data:/app/data
+      - ./vendor:/app/vendor:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+
+  scheduler:
+    # v2.6.153 — fairness scheduler sidecar. Picks status='queued'
+    # tasks every 1s and apply_async to celery, applying:
+    #   • priority desc (high > normal > low)
+    #   • per-user round-robin within each priority
+    #   • max_active_per_user=6 (SCHEDULER_MAX_PER_USER)
+    #   • [cookie tasks] per-(user,skill)=2 / per-skill=3 caps
+    #   • allocation.py: own-first + capacity-aware borrow (30% quota reserve)
+    # Total platform capacity = WORKER_REPLICAS × WORKER_CONCURRENCY.
+    # Design: docs/multi_concurrency_plan_20260610.md
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: python -m worker.scheduler
+    environment:
+      DATABASE_URL_SYNC: postgresql+psycopg2://skillhub:skillhub@postgres:5432/skillhub
+      REDIS_URL: redis://redis:6379/0
+      WORKER_REPLICAS: ${WORKER_REPLICAS:-3}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-3}
+      # 2026-06-18 企业级审计 B1 — scheduler 按 per-queue 容量做背压，需知道 slow/fast
+      # 的并发(单副本 → 容量=concurrency)。默认 2/5 与 prod 一致；改 .env 自动同步。
+      WORKER_SLOW_CONCURRENCY: ${WORKER_SLOW_CONCURRENCY:-2}
+      WORKER_FAST_CONCURRENCY: ${WORKER_FAST_CONCURRENCY:-5}
+      # v2.6.153 多并发改造(docs/multi_concurrency_plan_20260610.md):
+      # per-user 总 cap 3→6(放开跨 skill 并行);新增 per-(user,skill)/per-skill
+      # cap(仅约束锁 cookie 的任务)、压力感知分配目标、借用水位与饿死保护。
+      SCHEDULER_MAX_PER_USER: ${SCHEDULER_MAX_PER_USER:-6}
+      SCHEDULER_MAX_PER_USER_SKILL: ${SCHEDULER_MAX_PER_USER_SKILL:-2}
+      SCHEDULER_MAX_PER_SKILL: ${SCHEDULER_MAX_PER_SKILL:-3}
+      SCHEDULER_TARGET_PARALLEL: ${SCHEDULER_TARGET_PARALLEL:-3}
+      BORROW_QUOTA_RESERVE_PCT: ${BORROW_QUOTA_RESERVE_PCT:-0.3}
+      BORROW_STARVATION_BYPASS_MIN: ${BORROW_STARVATION_BYPASS_MIN:-10}
+      SCHEDULER_LOOP_SEC: ${SCHEDULER_LOOP_SEC:-1.0}
+      SECRET_ENCRYPTION_KEY: "${SECRET_ENCRYPTION_KEY:-}"
+      AUTH_SECRET: "${AUTH_SECRET:?AUTH_SECRET must be set in .env}"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+
+  beat:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: celery -A worker.celery_app beat --loglevel=info
+    environment:
+      DATABASE_URL_SYNC: postgresql+psycopg2://skillhub:skillhub@postgres:5432/skillhub
+      REDIS_URL: redis://redis:6379/0
+      SECRET_ENCRYPTION_KEY: "${SECRET_ENCRYPTION_KEY:-}"
+      AUTH_SECRET: "${AUTH_SECRET:?AUTH_SECRET must be set in .env}"
+    depends_on:
+      redis:
+        condition: service_healthy
+      worker:
+        condition: service_started
+
+volumes:
+  pgdata:

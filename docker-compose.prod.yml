@@ -1,0 +1,155 @@
+# Production overlay for VPS deployment.
+#
+# Apply on top of base docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Or set in .env:  COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+#
+# What this overlay adds (vs Mac dev defaults):
+#   - restart: unless-stopped on every long-running service (auto-recover after VPS reboot)
+#   - Resource limits to prevent one runaway task from killing the whole VPS
+#   - Caddy reverse proxy with automatic Let's Encrypt TLS (skill-hub.<your-domain>)
+#   - Removes the host port bindings (3000/5432/6379/8001) — only Caddy is exposed
+#   - Caddy uses a host bind-mount for TLS certs; postgres uses the base named volume
+#     `pgdata` (see NOTE on the postgres service for why it must NOT be a bind-mount)
+#
+# Customer's host config in .env (in addition to the base ones):
+#   PUBLIC_HOSTNAME=skillhub.example.com   # Caddy will auto-issue cert for this
+#   PUBLIC_EMAIL=ops@example.com           # Let's Encrypt notifications
+
+services:
+  postgres:
+    restart: unless-stopped
+    ports: !reset []           # don't expose db to host network (security)
+    # 2026-08-06 五方评审第一批③（资源账本修正）：此前全栈 CPU 限额总和 ~12 核 /
+    # 内存 ~12.5G，全面超卖 2C/3.6G 物理机=互不保护；且交互层(nextjs/PG)反被硬顶
+    # 1 核、worker 却各给 2 核。改「权重制保交互」：PG/nextjs cpu_shares 2048、
+    # worker 256——争用时交互优先，空闲时 worker 仍可吃满（硬顶只防单容器失控）。
+    cpu_shares: 2048
+    # NOTE(2026-06-08): postgres uses the base named volume `pgdata` (skill-hub_pgdata),
+    # NOT a host bind-mount. The old bind-mount override silently reverted prod to a
+    # stale copy the first time a deploy applied this overlay (live data had accumulated
+    # on the named volume from earlier no-overlay deploys) → ~90 tasks vanished from the
+    # UI until recovered. Daily backups are logical pg_dumps, independent of volume type.
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.5'
+        reservations:
+          memory: 384M       # 保底：worker 内存风暴时 PG 不被挤出
+
+  redis:
+    restart: unless-stopped
+    ports: !reset []
+    cpu_shares: 1024
+    deploy:
+      resources:
+        limits:
+          memory: 256M       # 实际用量 <50M；512M 限额在超卖账本里是虚位
+          cpus: '0.5'
+
+  migrator:
+    # one-shot; no restart needed
+
+  nextjs:
+    restart: unless-stopped
+    ports: !reset []           # only Caddy reaches it via the docker network
+    expose:
+      - "3000"
+    cpu_shares: 2048           # 交互优先（账本修正，见 postgres 注释）
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.5'          # 原 1 核硬顶让 SSR/API 在 worker 满载时排队——放宽 + 权重保底
+        reservations:
+          memory: 512M
+
+  dispatch:
+    restart: unless-stopped
+    ports: !reset []
+    expose:
+      - "8001"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
+
+  worker:
+    restart: unless-stopped
+    stop_grace_period: 1800s   # 审计A：≥大 sales/mj 下载，配合 safe-deploy --wait(drain)零杀任务
+    cpu_shares: 256            # 争用时给交互让路；空闲时仍可吃满（权重不是硬顶）
+    deploy:
+      replicas: 3            # v2.6.3 — horizontal scale; total slots = 3 × WORKER_CONCURRENCY
+                             # (default 3) = 9 concurrent tasks platform-wide. fault isolation
+                             # + rolling restart cleaner than single 9-process container.
+                             # for fewer cookies the bottleneck moves there, not here.
+      resources:
+        limits:
+          # 2026-08-06 账本修正：2G×3 副本=6G 限额打 3.6G 物理机（互不保护）。default 队列
+          # 跑的是 IO 型下载 + 表格清洗（重计算任务在 slow 池不在这），
+          # 1G/副本足够且单容器失控上限减半。CPU 2→1.5 同理（3 副本仍可覆盖双核）。
+          memory: 1G
+          cpus: '1.5'
+
+  # 2026-06-18 企业级审计 A — slow/fast 在 prod overlay 缺 restart(崩了不自愈)且无
+  # stop_grace_period（否则部署时 SIGKILL 会杀掉跑了几十分钟的长任务）。grace 配合
+  # safe-deploy --wait(drain)做到部署零杀任务。内存硬限暂不加(待定，见 docs §⑨补漏)。
+  worker-slow:
+    restart: unless-stopped
+    stop_grace_period: 3600s   # 长任务 p99 可达数十分钟，留足 warm-shutdown
+    cpu_shares: 256
+    deploy:
+      resources:
+        limits:
+          # 实测 concurrency=2 占 ~1.24G；1800M = 实测 ×1.45 余量（原 2560M 在 3.6G 账本
+          # 里放不下）。限内 MemoryError 可控，胜过拖垮整机（gemini 评审既有结论不变）。
+          memory: 1800M
+          cpus: '1.5'
+  worker-fast:
+    restart: unless-stopped
+    stop_grace_period: 600s
+    cpu_shares: 512
+    deploy:
+      resources:
+        limits:
+          memory: 512M      # 实测 ~12M；512M 仍远超，仅作封顶（账本收敛）
+          cpus: '0.75'
+
+  scheduler:
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+  beat:
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+  # Caddy reverse proxy: terminates TLS via Let's Encrypt + reverse-proxies to nextjs.
+  # Sits in front of everything. Only port 80/443 exposed to internet (per UFW).
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"          # HTTP/3 (QUIC)
+    environment:
+      PUBLIC_HOSTNAME: "${PUBLIC_HOSTNAME:?PUBLIC_HOSTNAME must be set in .env (e.g., skillhub.example.com)}"
+      PUBLIC_EMAIL: "${PUBLIC_EMAIL:-}"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/skill-hub/data/caddy:/data           # Let's Encrypt cert storage (persists)
+      - /srv/skill-hub/data/caddy_config:/config
+    depends_on:
+      nextjs:
+        condition: service_started

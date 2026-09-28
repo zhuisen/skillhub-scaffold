@@ -1,0 +1,65 @@
+# Docker build context 排除清单 (v2.6.115+)
+# 避免 build 时扫到 host 上 root-owned runtime 目录权限问题，
+# 也减少 build context 体积。
+
+# 运行时目录 (host 上由 docker 容器写出，可能含 root-owned 子目录)
+data/
+output/
+.workspace/
+_workspace/
+
+# 用户上传 (不该进 image)
+uploads/
+upload/
+
+# 备份
+caddy/Caddyfile.bak-*
+
+# Node / npm
+node_modules/
+.next/
+.turbo/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 环境 / secrets (绝不进 image)
+.env
+.env.local
+.env.production
+.env.development
+*.pem
+*.key
+.secrets/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*~
+
+# Git
+.git/
+.gitignore
+.gitkeep
+
+# CI / Docs (worker/nextjs image 不需要)
+.github/
+docs/
+scratch/
+*.md.bak
+
+# Test fixtures (worker image 不需要 test data)
+worker/tests/fixtures/
+
+# Logs
+*.log
+logs/
+/tmp/

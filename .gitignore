@@ -1,0 +1,79 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# runtime data
+data/
+vendor/*/.secrets/
+vendor/*/output/
+*.pyc
+__pycache__/
+
+# python venv
+.venv/
+
+# OMC artifacts (codex/claude advisor outputs)
+.omc/
+
+# scratch / one-off prompt drafts
+scratch/
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# v2.6.33 — local dev nohup output
+logs/
+
+# v2.7.x — local-only / never-commit
+#   output/ = 运行时产物；docker-compose.override.yml = 本地 postgres 5433 端口映射
+/output/
+docker-compose.override.yml
+
+# 本地 replay 测试用历史产物（真实数据，不进库）
+fixtures/
+scripts/keyword_db/failed.jsonl
+
+# omc/omx tooling state (local only)
+.omx/
+
+# VPS 侧运维产物（2026-08-04）——改配置前的快照 / safe-deploy 之前的旧部署脚本。
+#   忽略后 VPS `git status` 只剩真正的漂移，不再被这些噪音淹没。
+caddy/Caddyfile.bak*
+deploy_v*.sh
+docker-compose.prod.yml.bak_*
