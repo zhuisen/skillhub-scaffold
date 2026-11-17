@@ -77,3 +77,10 @@ scripts/keyword_db/failed.jsonl
 caddy/Caddyfile.bak*
 deploy_v*.sh
 docker-compose.prod.yml.bak_*
+current_status.md
+CLAUDE.md
+AGENTS.md
+ai_index.md
+/memory/
+/rules/
+.claude/rules
