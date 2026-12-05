@@ -1,3 +1,11 @@
+# skillhub-scaffold
+
+Web scaffold for internal tools. Login, roles, a Celery queue, resumable multi-stage jobs, live SSE progress, artifact download, and Docker Compose are already in the box. Add a business skill. The example skill is `example_export`.
+
+MIT license.
+
+---
+
 # skillhub-framework
 
 **内部工具平台的脚手架** —— 把「一堆各跑各的脚本」变成一个有登录、有权限、有排队、有进度、
