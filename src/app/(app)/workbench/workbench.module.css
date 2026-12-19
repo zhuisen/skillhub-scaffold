@@ -1,0 +1,90 @@
+.root { font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 12px; }
+.ph { padding: 12px 18px 0; }
+
+/* Summary card (exact SkillHub v3.9.80 two-zone KPI band) */
+.sumWrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+@media (max-width: 1120px) { .sumWrap { grid-template-columns: minmax(0, 1fr); } }
+.sumLeft { padding: 14px 18px 16px; min-width: 0; }
+.sumRight { padding: 14px 18px 16px; border-left: 1px solid var(--border); min-width: 0; }
+@media (max-width: 1120px) { .sumRight { border-left: 0; border-top: 1px solid var(--border); } }
+.sumHead { font-size: 12px; font-weight: 600; color: var(--text); display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.sumHead span { font-weight: 400; color: var(--text-muted); font-size: 12px; }
+
+.segBar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--surface-3); gap: 2px; margin-bottom: 14px; }
+.segBar > i { display: block; height: 100%; transition: width .25s ease; }
+
+.stGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 768px) { .stGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stCell { text-align: left; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid transparent; transition: background .12s, border-color .12s; }
+.stCell:hover { background: var(--surface-hover); }
+.stCellOn { background: var(--primary-soft); border-color: var(--primary); }
+.stLbl { font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.stLbl small { color: var(--text-subtle); font-family: var(--font-mono); }
+.stVal { margin-top: 4px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.stNum { font: 700 22px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); }
+.stDelta { font-size: 11px; color: var(--success-ink); font-weight: 600; }
+
+.prioGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+.prioRow { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid transparent; text-align: left; }
+.prioRow:hover { background: var(--surface-hover); }
+.prioRowOn { background: var(--primary-soft); border-color: var(--primary); }
+.prioLbl { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.prioNum { font: 600 13px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text); }
+.prioBar { width: 28px; height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; flex: none; }
+.prioBar i { display: block; height: 100%; border-radius: 999px; }
+.prioFoot { margin-top: 10px; font-size: 11.5px; color: var(--text-subtle); }
+
+/* List & filter bar */
+.list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.fl { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.fchip { height: 30px; padding: 0 10px; border-radius: var(--radius-sm); border: 1.5px solid var(--option-border); background: var(--option-unselected); font-size: 12.5px; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; font-weight: 500; cursor: pointer; color: var(--text); transition: border-color .15s, background .15s; }
+.fchip:hover { border-color: var(--option-border-hover); }
+.fchip .c { font: 500 11px var(--font-mono); color: var(--text-muted); }
+.fchipOn { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.fchipOn .c { color: var(--primary); }
+.fsum { margin-left: auto; font-size: 12px; color: var(--text-muted); white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+
+.viewGrp { display: inline-flex; border: 1.5px solid var(--option-border); border-radius: var(--radius-sm); overflow: hidden; height: 30px; }
+.viewGrp button { padding: 0 10px; font-size: 12px; font-weight: 500; color: var(--text-muted); background: var(--surface); white-space: nowrap; }
+.viewGrp button.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+
+/* Table (exact SkillHub v3.9.80 geometry) */
+.tbox { overflow-x: auto; }
+table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+table.t > thead th { background: var(--surface-2); text-align: left; font-size: 11px; font-weight: 500; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.t td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; transition: background .12s; }
+table.t tbody tr:last-child td { border-bottom: 0; }
+table.t tbody tr.row { cursor: pointer; }
+table.t tbody tr.row:hover td { background: var(--surface-hover); }
+table.t tbody tr.sel td { background: var(--primary-soft); }
+table.t tbody tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--primary); }
+
+.cId { width: 58px; color: var(--text-muted); font-size: 12px; font-family: var(--font-mono); }
+.nameCell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tile { width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--surface-3); border: 1px solid var(--border); display: inline-grid; place-items: center; font-weight: 600; font-size: 13px; color: var(--text-muted); flex: none; text-transform: uppercase; }
+.pn { min-width: 0; flex: 1; max-width: 260px; }
+.pnTop { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pn b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.pn small { display: block; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+.mbdg { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 18px; white-space: nowrap; background: var(--primary-soft); color: var(--primary); }
+.mbdgZero { background: var(--surface-3); color: var(--text-subtle); }
+
+.bd { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.dot { width: 6px; height: 6px; border-radius: 50%; flex: none; display: inline-block; }
+
+.capPill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-sm); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+.tmC { font-size: 12px; color: var(--text-muted); white-space: nowrap; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.na { color: var(--text-subtle); font-size: 12px; }
+
+.foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--border); background: var(--surface-2); flex-wrap: wrap; gap: 8px; }
+
+/* Kanban view */
+.kanban { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 12px; padding: 14px; overflow-x: auto; }
+.kCol { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 260px; }
+.kHead { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.kCard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: border-color .12s, box-shadow .12s; }
+.kCard:hover { border-color: var(--primary); box-shadow: var(--shadow-sm); }
